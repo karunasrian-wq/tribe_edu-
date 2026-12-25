@@ -123,6 +123,18 @@ function Protected({ children, role }) {
   return children;
 }
 
+// Home and courses are open to visitors; admins have their own workspace.
+function PublicShell() {
+  const { user, loading } = useAuth();
+  const { t } = useLanguage();
+
+  if (loading) {
+    return <div className="loading-screen">{t("Preparing your learning space...")}</div>;
+  }
+
+  return user?.role === "admin" ? <Navigate to="/admin" replace /> : <Layout />;
+}
+
 function HomeRedirect() {
   const { user, loading } = useAuth();
   const { t } = useLanguage();
@@ -136,7 +148,7 @@ function HomeRedirect() {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/" replace />;
   }
 
   return (
@@ -176,6 +188,12 @@ export default function App() {
         }
       />
 
+      <Route element={<PublicShell />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/courses" element={<Courses />} />
+        <Route path="/courses/:courseId" element={<CourseDetails />} />
+      </Route>
+
       <Route
         element={
           <Protected role="student">
@@ -183,12 +201,6 @@ export default function App() {
           </Protected>
         }
       >
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/courses" element={<Courses />} />
-        <Route
-          path="/courses/:courseId"
-          element={<CourseDetails />}
-        />
         <Route path="/library" element={<Library />} />
         <Route path="/quizzes" element={<Quizzes />} />
         <Route path="/tutor" element={<Tutor />} />

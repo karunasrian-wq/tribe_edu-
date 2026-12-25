@@ -1,107 +1,87 @@
-
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Search, ArrowUpRight, BookOpen } from "lucide-react";
-import api from "../services/api";
+import { useSearchParams } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
+import CourseCard, { languageLabel } from "../components/CourseCard";
+import useCourses from "../utils/useCourses";
 
-const colors = ["mint", "peach", "lavender", "yellow"];
+const filters = [
+  ["category", "Category", (course) => course.category],
+  ["level", "Class / level", (course) => course.classLevel || course.level],
+  ["language", "Language", (course) => course.language]
+];
 
 export default function Courses() {
-  const navigate = useNavigate();
   const { t } = useLanguage();
-  const [courses, setCourses] = useState([]);
-  const [search, setSearch] = useState("");
-  const [error, setError] = useState("");
+  const [params, setParams] = useSearchParams();
+  const { courses, loading, failed } = useCourses();
+  const query = (params.get("q") || "").trim().toLowerCase();
+  const sort = params.get("sort") || "newest";
 
-  useEffect(() => {
-    api.get("/courses")
-      .then(r => setCourses(r.data))
-      .catch(() =>
-        setError("Could not load courses. Check that the backend and MongoDB are running.")
-      );
-  }, []);
+  const setParam = (key, value) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
 
-  const filtered = courses.filter(c =>
-    `${c.title} ${c.subject} ${c.category}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
+  const results = courses.filter((course) =>
+    `${course.title} ${course.subject} ${course.category} ${course.description}`.toLowerCase().includes(query) &&
+    filters.every(([key, , read]) => !params.get(key) || read(course) === params.get(key))
   );
+  if (sort === "title") results.sort((a, b) => a.title.localeCompare(b.title));
 
   return (
     <div>
-      <div className="page-heading">
+      <h1 className="mk-title">
+        {query
+          ? t("Results for “{query}”", { query: params.get("q") })
+          : t("All courses")}
+      </h1>
+
+      <div className="mk-catalog">
+        <aside className="mk-filters">
+          {filters.map(([key, label, read]) => (
+            <fieldset key={key}>
+              <legend>{t(label)}</legend>
+              {["", ...new Set(courses.map(read).filter(Boolean))].map((value) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name={key}
+                    checked={(params.get(key) || "") === value}
+                    onChange={() => setParam(key, value)}
+                  />
+                  {t(!value ? "All" : key === "language" ? languageLabel(value) : value)}
+                </label>
+              ))}
+            </fieldset>
+          ))}
+        </aside>
+
         <div>
-          <span className="eyebrow">{t("GROW AT YOUR OWN PACE")}</span>
-          <h1>{t("Explore courses")}</h1>
-          <p>{t("Curated learning paths for every curious mind.")}</p>
-        </div>
+          <div className="mk-results-bar">
+            <label>
+              {t("Sort by")}
+              <select value={sort} onChange={(event) => setParam("sort", event.target.value)}>
+                <option value="newest">{t("Newest")}</option>
+                <option value="title">{t("Title A–Z")}</option>
+              </select>
+            </label>
+            {params.size > 0 && (
+              <button type="button" onClick={() => setParams({})}>{t("Clear filters")}</button>
+            )}
+            <span>{t("Courses")}: {results.length}</span>
+          </div>
 
-        <div className="course-search">
-          <Search size={17} />
-          <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder={t("Find a course...")}
-          />
+          {loading && <p className="mk-muted">{t("Loading courses...")}</p>}
+          {failed && <p className="notice">{t("Could not load courses. Please try again shortly.")}</p>}
+          <div className="mk-grid">
+            {results.map((course) => <CourseCard key={course._id} course={course} />)}
+          </div>
+          {!loading && !failed && !results.length && (
+            <div className="empty-state">{t("No courses match your search.")}</div>
+          )}
         </div>
       </div>
-
-      {error && <div className="notice">{t(error)}</div>}
-
-      <div className="course-grid">
-        {filtered.map((c, i) => (
-          <article
-            className="course-card"
-            key={c._id}
-            onClick={() => navigate(`/courses/${c._id}`)}
-            onKeyDown={e => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                navigate(`/courses/${c._id}`);
-              }
-            }}
-            role="button"
-            tabIndex={0}
-            style={{ cursor: "pointer" }}
-          >
-            <div className={`course-cover ${colors[i % 4]}`}>
-              <span>{t(c.category)}</span>
-              <div className="cover-symbol">{c.subject?.[0] || "✦"}</div>
-              <BookOpen size={22} />
-            </div>
-
-            <div className="course-body">
-              <small>
-                {t(c.classLevel || c.level)} ·{" "}
-                {c.language === "both" ? t("Telugu + English") : t(c.language)}
-              </small>
-
-              <h3>{c.title}</h3>
-              <p>{c.description}</p>
-
-              <div className="course-foot">
-                <span>✦ {c.instructor?.name || "EDU TRIBE"}</span>
-                <button
-                  title={t("Open course")}
-                  onClick={e => {
-                    e.stopPropagation();
-                    navigate(`/courses/${c._id}`);
-                  }}
-                >
-                  <ArrowUpRight size={17} />
-                </button>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-
-      {!error && !filtered.length && (
-        <div className="empty-state">
-          {t("No courses found yet. Run npm run seed in the backend to add demo courses.")}
-        </div>
-      )}
     </div>
   );
 }

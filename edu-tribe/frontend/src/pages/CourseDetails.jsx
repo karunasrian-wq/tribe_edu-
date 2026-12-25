@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   BookOpen,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import api from "../services/api";
 import { useLanguage } from "../context/LanguageContext";
+import { languageLabel } from "../components/CourseCard";
 
 const tabs = [
   { id: "overview", label: "Overview", icon: BookOpen },
@@ -111,43 +112,15 @@ export default function CourseDetails() {
 
   return (
     <div>
-      <button
-        className="text-link"
-        onClick={() => navigate("/courses")}
-      >
-        <ArrowLeft size={16} /> {t("Back to courses")}
-      </button>
-
-      <section className="hero-card" style={{ marginTop: 20 }}>
-        <div className="hero-content">
-          <span className="hero-kicker">
-            <GraduationCap size={16} />
-            {t(course.category)}
-          </span>
-
-          <h2>{course.title}</h2>
-
-          <p>
-            {course.description ||
-              t("Start your learning journey with this course.")}
-          </p>
-
-          <p>
-            <b>{t("Subject:")}</b> {t(course.subject || "General")}
-          </p>
-          <p>
-            <b>{t("Language:")}</b>{" "}
-            {course.language === "both"
-              ? t("Telugu + English")
-              : course.language === "te"
-              ? t("Telugu")
-              : t("English")}
-          </p>
-        </div>
-
-        <div className="hero-art">
-          <BookOpen size={80} />
-        </div>
+      <section className="mk-course-head">
+        <Link to="/courses">{t("Courses")} › {t(course.category)}</Link>
+        <h1>{course.title}</h1>
+        <p>{course.description || t("Start your learning journey with this course.")}</p>
+        <p>
+          <span className="mk-tag">{t(course.classLevel || course.level || "All levels")}</span>
+          {t("Subject:")} {t(course.subject || "General")} · {t(languageLabel(course.language))}
+        </p>
+        <p>{t("Instructor:")} {course.instructor?.name || "EDU TRIBE"}</p>
       </section>
 
       <div
