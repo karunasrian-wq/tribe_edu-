@@ -101,6 +101,9 @@ router.get(
   protect,
   allowRoles("admin"),
   asyncHandler(async (req, res) => {
+    if (req.query.quizId && !mongoose.isValidObjectId(req.query.quizId)) {
+      return res.status(400).json({ message: "Invalid exam ID." });
+    }
     const quizFilter = req.query.quizId
       ? { _id: req.query.quizId, kind: "exam" }
       : { kind: "exam" };

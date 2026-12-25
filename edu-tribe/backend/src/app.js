@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
+import connectDB from "./config/db.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import courseRoutes from "./routes/course.routes.js";
@@ -25,9 +26,12 @@ const developmentOrigins = [
   "http://localhost:5173",
   "http://localhost:5174"
 ];
-const clientOrigin = process.env.CLIENT_URL?.trim().replace(/\/+$/, "");
+const configuredOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((value) => value.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 const allowedOrigins = new Set([
-  clientOrigin,
+  ...configuredOrigins,
   ...(process.env.NODE_ENV === "production" ? [] : developmentOrigins)
 ].filter(Boolean));
 
@@ -66,6 +70,25 @@ app.get("/", (_req, res) => {
     status: "running",
     tagline: "One Platform. Unlimited Learning."
   });
+});
+
+// Ensure MongoDB is connected lazily for serverless deployments.
+app.use("/api", async (req, res, next) => {
+  if (req.path === "/system/health") {
+    return next();
+  }
+
+  try {
+    await connectDB();
+    return next();
+  } catch (error) {
+    console.error("Database connection error:", error.message);
+    return res.status(503).json({
+      message: process.env.MONGO_URI
+        ? "Database is temporarily unavailable. Please try again shortly."
+        : "Database is not configured on the server yet (MONGO_URI missing)."
+    });
+  }
 });
 
 app.use("/api/auth", authRoutes);

@@ -15,9 +15,10 @@ router.get("/", asyncHandler(async (req, res) => {
   }
 
   if (req.query.search) {
+    const escapedSearch = String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     filter.$or = [
-      { title: new RegExp(req.query.search, "i") },
-      { subject: new RegExp(req.query.search, "i") }
+      { title: new RegExp(escapedSearch, "i") },
+      { subject: new RegExp(escapedSearch, "i") }
     ];
   }
 

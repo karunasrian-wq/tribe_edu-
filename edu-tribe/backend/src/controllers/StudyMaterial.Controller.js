@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 
 import StudyMaterial from "../models/StudyMaterial.js";
+import { uploadDirectory } from "../middleware/upload.middleware.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import {
   isMaterialAllowedForClass,
@@ -279,7 +280,7 @@ export const downloadStudyMaterial = asyncHandler(async (req, res) => {
   }
 
   const fileName = path.basename(material.fileName);
-  const filePath = path.resolve("uploads/study-materials", fileName);
+  const filePath = path.join(uploadDirectory, fileName);
 
   if (!fs.existsSync(filePath)) {
     return res.status(404).json({
