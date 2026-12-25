@@ -22,6 +22,9 @@ import {
 
 const app = express();
 
+// Vercel and reverse proxies forward client IPs via X-Forwarded-For.
+app.set("trust proxy", 1);
+
 const developmentOrigins = [
   "http://localhost:5173",
   "http://localhost:5174"
