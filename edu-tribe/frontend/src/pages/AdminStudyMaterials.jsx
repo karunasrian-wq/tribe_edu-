@@ -339,8 +339,8 @@ export default function AdminStudyMaterials() {
         return;
       }
 
-      if (form.file.size > 15 * 1024 * 1024) {
-        setError("PDF size must be below 15 MB.");
+      if (form.file.size > 4 * 1024 * 1024) {
+        setError("PDF size must be below 4 MB.");
         return;
       }
     }
@@ -701,7 +701,7 @@ export default function AdminStudyMaterials() {
         {form.resourceType === "pdf" && !editingId && (
           <>
             <label style={labelStyle}>
-              {t("Select PDF File * (Maximum 15 MB)")}
+              {t("Select PDF File * (Maximum 4 MB)")}
             </label>
 
             <input

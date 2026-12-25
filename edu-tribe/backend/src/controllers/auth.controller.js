@@ -56,7 +56,11 @@ export const register = asyncHandler(async (req, res) => {
     classLevel
   } = req.body;
 
-  if (!name || !email || !password || !classLevel) {
+  if (
+    [name, email, password, classLevel].some(
+      (value) => typeof value !== "string" || !value.trim()
+    )
+  ) {
     return res.status(400).json({
       message: "Name, email, password and class are required."
     });
@@ -107,14 +111,20 @@ export const login = asyncHandler(async (req, res) => {
     });
   }
 
+  if (typeof email !== "string" || typeof password !== "string") {
+    return res.status(400).json({
+      message: "Email and password are required."
+    });
+  }
+
   const user = await User.findOne({
-    email: (email || "").trim().toLowerCase()
+    email: email.trim().toLowerCase()
   }).select("+password");
 
   if (
     !user ||
     !user.isActive ||
-    !(await bcrypt.compare(password || "", user.password))
+    !(await bcrypt.compare(password, user.password))
   ) {
     return res.status(401).json({
       message: "Email or password is incorrect."

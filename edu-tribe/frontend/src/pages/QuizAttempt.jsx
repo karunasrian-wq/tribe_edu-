@@ -24,10 +24,14 @@ export default function QuizAttempt() {
   const [result, setResult] = useState(null);
 
   const submittedRef = useRef(false);
+  const autoSubmittedRef = useRef(false);
 
   // Load quiz questions
   useEffect(() => {
     let active = true;
+
+    submittedRef.current = false;
+    autoSubmittedRef.current = false;
 
     const loadQuiz = async () => {
       try {
@@ -106,10 +110,12 @@ export default function QuizAttempt() {
 
   // Automatically submit when time ends
   useEffect(() => {
-    if (remaining === 0 && quiz && !result && !submitting) {
+    // Only once: a failed submit is retried with the button, not in a loop.
+    if (remaining === 0 && quiz && !result && !autoSubmittedRef.current) {
+      autoSubmittedRef.current = true;
       submitQuiz();
     }
-  }, [remaining, quiz, result, submitting]);
+  }, [remaining, quiz, result]);
 
   const formatTime = seconds => {
     const minutes = Math.floor(seconds / 60);

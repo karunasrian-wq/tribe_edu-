@@ -16,8 +16,6 @@ export async function protect(req, res, next) {
   }
 }
 export const allowRoles = (...roles) => (req, res, next) => {
-  console.log("USER ROLE:", req.user?.role);
-console.log("ALLOWED ROLES:", roles);
   if (!req.user || !roles.includes(req.user.role)) return res.status(403).json({ message: "You do not have permission for this action." });
   next();
 };

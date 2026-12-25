@@ -433,7 +433,7 @@ export default function CourseDetails() {
 
           <button
             className="primary-button"
-            onClick={() => navigate("/quizzes")}
+            onClick={() => navigate(`/quizzes?courseId=${courseId}`)}
           >
             <ClipboardList size={18} />
             {t("Open Quiz Practice")}

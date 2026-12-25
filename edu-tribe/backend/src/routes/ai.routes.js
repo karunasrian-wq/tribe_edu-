@@ -12,7 +12,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { question, language, level } = req.body;
 
-    if (!question?.trim()) {
+    if (typeof question !== "string" || !question.trim()) {
       return res.status(400).json({ message: "Please enter a question." });
     }
 
@@ -38,7 +38,6 @@ router.post(
 
       res.status(503).json({
         message: error.message,
-        providerErrors: error.details,
       });
     }
   })

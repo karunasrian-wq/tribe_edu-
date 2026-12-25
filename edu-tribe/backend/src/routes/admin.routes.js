@@ -40,7 +40,7 @@ router.patch(
     const student = await User.findOneAndUpdate(
       { _id: req.params.studentId, role: "student" },
       { $set: { isActive: req.body.isActive } },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).select("name email classLevel isActive createdAt");
 
     if (!student) {

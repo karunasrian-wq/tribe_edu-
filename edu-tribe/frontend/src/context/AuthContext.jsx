@@ -45,24 +45,12 @@ export function AuthProvider({ children }) {
   };
 
   const register = async (payload) => {
-    try {
-      console.log("REGISTER PAYLOAD:", payload);
+    const { data } = await api.post("/auth/register", payload);
 
-      const { data } = await api.post("/auth/register", payload);
+    localStorage.setItem("edu_tribe_token", data.token);
+    setUser(data.user);
 
-      console.log("REGISTER SUCCESS:", data);
-
-      localStorage.setItem("edu_tribe_token", data.token);
-      setUser(data.user);
-
-      return data.user;
-    } catch (error) {
-      console.error("REGISTER ERROR:", error);
-      console.error("STATUS:", error.response?.status);
-      console.error("SERVER MESSAGE:", error.response?.data);
-
-      throw error;
-    }
+    return data.user;
   };
 
   const logout = () => {

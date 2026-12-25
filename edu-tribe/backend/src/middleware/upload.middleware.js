@@ -1,56 +1,23 @@
-
 import multer from "multer";
 import path from "path";
-import fs from "fs";
 
-export const uploadDirectory = process.env.VERCEL
-  ? path.join("/tmp", "uploads", "study-materials")
-  : path.resolve("uploads/study-materials");
-
-function ensureUploadDirectory() {
-  if (!fs.existsSync(uploadDirectory)) {
-    fs.mkdirSync(uploadDirectory, { recursive: true });
-  }
-}
-
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    try {
-      ensureUploadDirectory();
-      cb(null, uploadDirectory);
-    } catch (error) {
-      cb(error);
-    }
-  },
-
-  filename: (_req, file, cb) => {
-    const uniqueName =
-      Date.now() +
-      "-" +
-      Math.round(Math.random() * 1e9) +
-      path.extname(file.originalname).toLowerCase();
-
-    cb(null, uniqueName);
-  }
-});
+// Vercel rejects request bodies over 4.5 MB, so keep PDFs safely below that.
+export const MAX_PDF_BYTES = 4 * 1024 * 1024;
 
 const fileFilter = (_req, file, cb) => {
   const extension = path.extname(file.originalname).toLowerCase();
 
-  if (
-    extension === ".pdf" &&
-    file.mimetype === "application/pdf"
-  ) {
+  if (extension === ".pdf" && file.mimetype === "application/pdf") {
     return cb(null, true);
   }
 
-  cb(new Error("Only PDF files are allowed."));
+  const error = new Error("Only PDF files are allowed.");
+  error.statusCode = 400;
+  cb(error);
 };
 
 export const uploadStudyMaterial = multer({
-  storage,
+  storage: multer.memoryStorage(),
   fileFilter,
-  limits: {
-    fileSize: 15 * 1024 * 1024
-  }
+  limits: { fileSize: MAX_PDF_BYTES }
 });

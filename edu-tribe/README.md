@@ -13,7 +13,7 @@ A runnable MVP starter with separate React frontend and Node.js/Express/MongoDB 
 - Separate `.env.example` files; no real secrets included.
 
 ## Requirements
-- Node.js 20+
+- Node.js 20.19+
 - MongoDB local or MongoDB Atlas connection string
 
 ## Quick start on Windows
@@ -24,17 +24,15 @@ MongoDB must be running before the backend starts.
 ```bash
 cd backend
 cp .env.example .env
-# Edit .env and set MONGO_URI and a long JWT_SECRET
+# Edit .env and set MONGO_URI, a long JWT_SECRET and ADMIN_PASSWORD
 npm install
 npm run seed
 npm run dev
 ```
 Backend: http://localhost:5000
 
-Demo admin after seed:
-- Email: `admin@edutribe.local`
-- Password: `ChangeMe123!`
-Change this password immediately in a real deployment.
+`npm run seed` creates the admin account from `ADMIN_EMAIL` and `ADMIN_PASSWORD`
+(or resets its password if it already exists). Use a strong, private password.
 
 ## 2. Start frontend
 Open another terminal:
@@ -46,41 +44,29 @@ npm run dev
 ```
 Frontend: http://localhost:5173
 
-## Deploy on Render
+## Deploy on Vercel
 
-Create a Web Service for the backend and a Static Site for the frontend.
+Two Vercel projects are connected to this repository; pushing to `main` deploys them.
 
-### Backend Web Service
-- Root Directory: `edu-tribe/backend`
-- Build Command: `npm install`
-- Start Command: `npm start`
-- Add the backend environment variables listed below.
+| Project | Root directory | URL |
+| --- | --- | --- |
+| Frontend | `edu-tribe/frontend` | https://tribe-edu.vercel.app |
+| Backend | `edu-tribe/backend` | https://tribe-edu-api.vercel.app |
 
-### Frontend Static Site
-- Root Directory: `edu-tribe/frontend`
-- Build Command: `npm install && npm run build`
-- Publish Directory: `dist`
-- Set `VITE_API_URL` to `https://<your-backend-service>.onrender.com/api`.
+Frontend variable: `VITE_API_URL=https://tribe-edu-api.vercel.app/api`
 
-Set backend `CLIENT_URL` to the exact frontend URL Render assigns, without a trailing slash. Deploy the backend first, then the frontend, then update `CLIENT_URL` with the frontend URL and redeploy the backend if needed. The `public/_redirects` file keeps React Router routes working on refresh.
-
-### MongoDB Atlas and environment variables
-
-Create an Atlas cluster, a database user with a strong password, and a database. In Atlas Network Access, allow connections from Render. Render's outbound IPs may vary; if you use `0.0.0.0/0`, use a strong database password and restrict the database user's permissions. Never put this connection string in frontend variables or commit it.
-
-Backend service variables:
-- `PORT`: supplied by Render; do not hardcode a deployment port.
+Backend variables (Project Settings → Environment Variables, then redeploy):
+- `MONGO_URI`: MongoDB Atlas connection string. In Atlas Network Access allow `0.0.0.0/0`
+  (Vercel has no fixed outbound IP) and use a strong database password.
+- `JWT_SECRET`: a long random secret.
 - `NODE_ENV`: `production`
-- `MONGO_URI`: Atlas connection string, for example `mongodb+srv://<db-user>:<url-encoded-password>@<cluster-host>/<db-name>?retryWrites=true&w=majority`
-- `JWT_SECRET`: generate a long, unique secret and enter it only in Render's environment settings.
-- `JWT_EXPIRES_IN`: `7d` (or your chosen token lifetime)
-- `CLIENT_URL`: `https://<your-frontend-site>.onrender.com`
-- `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`: optional; add only providers you use.
+- `CLIENT_URL`: `https://tribe-edu.vercel.app` (no trailing slash)
+- `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`: optional, for the AI tutor.
 
-Frontend service variable:
-- `VITE_API_URL`: `https://<your-backend-service>.onrender.com/api`
+To create the admin account in Atlas, put the same `MONGO_URI` plus `ADMIN_PASSWORD`
+in your local `backend/.env` and run `npm run seed`.
 
-Do not upload local `.env` files. The `.env.example` files contain names and development placeholders only.
+Uploaded PDFs are stored in MongoDB and are limited to 4 MB.
 
 ## 3. AI tutor setup
 Add one or more provider keys to `backend/.env`. Keys must never go in frontend `.env`.

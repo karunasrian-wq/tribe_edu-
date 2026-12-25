@@ -46,7 +46,9 @@ app.use(cors({
       return callback(null, true);
     }
 
-    return callback(new Error("Not allowed by CORS"));
+    const error = new Error("Not allowed by CORS");
+    error.statusCode = 403;
+    return callback(error);
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -77,15 +79,13 @@ app.get("/", (_req, res) => {
 
 // Ensure MongoDB is connected lazily for serverless deployments.
 app.use("/api", async (req, res, next) => {
-  if (req.path === "/system/health") {
-    return next();
-  }
-
   try {
     await connectDB();
     return next();
   } catch (error) {
     console.error("Database connection error:", error.message);
+    // The health check must still answer so it can report the outage.
+    if (req.path === "/system/health") return next();
     return res.status(503).json({
       message: process.env.MONGO_URI
         ? "Database is temporarily unavailable. Please try again shortly."

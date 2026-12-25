@@ -8,14 +8,21 @@ import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 
 dotenv.config();
+
+const email = (process.env.ADMIN_EMAIL || "admin@edutribe.local").trim().toLowerCase();
+const password = process.env.ADMIN_PASSWORD || "";
+
+if (password.length < 8) {
+  console.error("Set ADMIN_PASSWORD (at least 8 characters) before seeding.");
+  process.exit(1);
+}
+
 await connectDB();
 
 try {
-  const email = "admin@edutribe.local";
-
   let admin = await User.findOne({ email });
 
-  const hashedPassword = await bcrypt.hash("ChangeMe123!", 12);
+  const hashedPassword = await bcrypt.hash(password, 12);
 
   if (!admin) {
     admin = await User.create({
@@ -266,7 +273,7 @@ try {
   }
 
   console.log("Seed complete. Courses and sample quizzes added.");
-  console.log("Admin:", email, "/ ChangeMe123!");
+  console.log("Admin email:", email);
 
 } catch (error) {
   console.error("Seed failed:", error);

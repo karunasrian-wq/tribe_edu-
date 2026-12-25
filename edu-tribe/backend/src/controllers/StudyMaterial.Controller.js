@@ -1,9 +1,10 @@
 
 import fs from "fs";
 import path from "path";
+import { pipeline } from "stream/promises";
 
 import StudyMaterial from "../models/StudyMaterial.js";
-import { uploadDirectory } from "../middleware/upload.middleware.js";
+import { saveFile, findFile, openFile, deleteFile } from "../utils/fileStore.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import {
   isMaterialAllowedForClass,
@@ -38,7 +39,10 @@ export const createStudyMaterial = asyncHandler(async (req, res) => {
     });
   }
 
-  const material = await StudyMaterial.create({
+  const fileName = `${Date.now()}-${Math.round(Math.random() * 1e9)}.pdf`;
+  await saveFile(fileName, req.file.buffer);
+
+  const material = new StudyMaterial({
     title: title.trim(),
     description: description || "",
     category,
@@ -47,12 +51,19 @@ export const createStudyMaterial = asyncHandler(async (req, res) => {
     chapter: chapter || "",
     resourceType: "pdf",
     source: source || "",
-    fileName: req.file.filename,
-    fileUrl: `/uploads/study-materials/${req.file.filename}`,
+    fileName,
+    fileUrl: `/uploads/study-materials/${fileName}`,
     fileSize: req.file.size,
     uploadedBy: req.user._id,
     isPublished: true
   });
+
+  try {
+    await material.save();
+  } catch (error) {
+    await deleteFile(fileName);
+    throw error;
+  }
 
   res.status(201).json({
     message: "Study material uploaded successfully.",
@@ -218,6 +229,10 @@ export const deleteStudyMaterial = asyncHandler(async (req, res) => {
 
   await material.deleteOne();
 
+  if (material.fileName) {
+    await deleteFile(material.fileName);
+  }
+
   res.json({
     message: "Study material deleted successfully."
   });
@@ -280,11 +295,20 @@ export const downloadStudyMaterial = asyncHandler(async (req, res) => {
   }
 
   const fileName = path.basename(material.fileName);
-  const filePath = path.join(uploadDirectory, fileName);
+  const storedFile = await findFile(fileName);
+
+  if (storedFile) {
+    res.attachment(fileName);
+    res.setHeader("Content-Length", storedFile.length);
+    return pipeline(openFile(storedFile), res);
+  }
+
+  // Files uploaded before database storage are still on disk.
+  const filePath = path.resolve("uploads/study-materials", fileName);
 
   if (!fs.existsSync(filePath)) {
     return res.status(404).json({
-      message: "PDF file is missing from server storage."
+      message: "PDF file is missing. Please ask your administrator to upload it again."
     });
   }
 
