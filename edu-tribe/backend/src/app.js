@@ -4,7 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
-import connectDB from "./config/db.js";
+import connectDB, { mongoUri } from "./config/db.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import courseRoutes from "./routes/course.routes.js";
@@ -87,7 +87,7 @@ app.use("/api", async (req, res, next) => {
     // The health check must still answer so it can report the outage.
     if (req.path === "/system/health") return next();
     return res.status(503).json({
-      message: process.env.MONGO_URI
+      message: mongoUri()
         ? "Database is temporarily unavailable. Please try again shortly."
         : "Database is not configured on the server yet (MONGO_URI missing)."
     });
